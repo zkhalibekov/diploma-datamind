@@ -1,0 +1,5 @@
+Модель,CV macro-F1,Test accuracy,Test macro-F1,Қолмен жазылған macro-F1,unsafe Recall (test),"Оқыту+GridSearch, с","Болжам, мс/сұрақ",Үздік параметрлер
+LogisticRegression,0.8897,0.8996,0.9016,0.9393,0.9231,57.3,0.155,"{'C': 5, 'class_weight': None}"
+LinearSVC (calibrated),0.8945,0.9195,0.9194,0.9287,0.9527,21.8,0.174,{'estimator__C': 2}
+MultinomialNB,0.7863,0.8433,0.8382,0.9005,0.9408,19.1,0.174,{'alpha': 0.2}
+RandomForest,0.7525,0.8225,0.813,0.6631,0.7574,139.2,0.278,"{'max_depth': 40, 'min_samples_leaf': 2}"

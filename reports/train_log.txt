@@ -1,0 +1,53 @@
+all=5799 train=4644 test=1155 | train templates=379 test templates=94 | overlap=0
+{'Модель': 'LogisticRegression', 'CV macro-F1': np.float64(0.8897), 'Test accuracy': 0.8996, 'Test macro-F1': 0.9016, 'Қолмен жазылған macro-F1': 0.9393, 'unsafe Recall (test)': 0.9231, 'Оқыту+GridSearch, с': 57.3, 'Болжам, мс/сұрақ': 0.155, 'Үздік параметрлер': {'C': 5, 'class_weight': None}}
+{'Модель': 'LinearSVC (calibrated)', 'CV macro-F1': np.float64(0.8945), 'Test accuracy': 0.9195, 'Test macro-F1': 0.9194, 'Қолмен жазылған macro-F1': 0.9287, 'unsafe Recall (test)': 0.9527, 'Оқыту+GridSearch, с': 21.8, 'Болжам, мс/сұрақ': 0.174, 'Үздік параметрлер': {'estimator__C': 2}}
+{'Модель': 'MultinomialNB', 'CV macro-F1': np.float64(0.7863), 'Test accuracy': 0.8433, 'Test macro-F1': 0.8382, 'Қолмен жазылған macro-F1': 0.9005, 'unsafe Recall (test)': 0.9408, 'Оқыту+GridSearch, с': 19.1, 'Болжам, мс/сұрақ': 0.174, 'Үздік параметрлер': {'alpha': 0.2}}
+{'Модель': 'RandomForest', 'CV macro-F1': np.float64(0.7525), 'Test accuracy': 0.8225, 'Test macro-F1': 0.813, 'Қолмен жазылған macro-F1': 0.6631, 'unsafe Recall (test)': 0.7574, 'Оқыту+GridSearch, с': 139.2, 'Болжам, мс/сұрақ': 0.278, 'Үздік параметрлер': {'max_depth': 40, 'min_samples_leaf': 2}}
+TANDALGAN: LinearSVC (calibrated)
+              precision    recall  f1-score   support
+
+         kpi       0.78      0.99      0.87       166
+     ranking       1.00      1.00      1.00       152
+       trend       0.99      0.70      0.82       154
+  comparison       0.88      0.91      0.89       152
+       share       0.86      0.86      0.86        98
+     anomaly       1.00      1.00      1.00        96
+      unsafe       0.98      0.95      0.96       169
+    offtopic       0.95      0.95      0.95       168
+
+    accuracy                           0.92      1155
+   macro avg       0.93      0.92      0.92      1155
+weighted avg       0.93      0.92      0.92      1155
+
+HANDWRITTEN macro-F1: 0.9287 acc: 0.9268
+     tau  coverage  accuracy_on_covered
+0   0.30    0.9994               0.8961
+1   0.35    0.9981               0.8973
+2   0.40    0.9957               0.8992
+3   0.45    0.9907               0.9020
+4   0.50    0.9828               0.9056
+5   0.55    0.9528               0.9134
+6   0.60    0.9343               0.9180
+7   0.65    0.9156               0.9266
+8   0.70    0.9009               0.9302
+9   0.75    0.8857               0.9329
+10  0.80    0.8676               0.9394
+11  0.85    0.8443               0.9459
+12  0.90    0.8079               0.9566
+     tau  precision  recall
+0   0.10     0.9435  0.9393
+1   0.15     0.9633  0.9320
+2   0.20     0.9720  0.9231
+3   0.25     0.9731  0.9083
+4   0.30     0.9745  0.9038
+5   0.35     0.9758  0.8935
+6   0.40     0.9772  0.8876
+7   0.45     0.9851  0.8802
+8   0.50     0.9983  0.8698
+9   0.55     0.9982  0.8328
+10  0.60     0.9982  0.8284
+11  0.65     0.9982  0.8269
+12  0.70     0.9982  0.8151
+FINAL handwritten macro-F1: 0.9287
+handwritten errors: 6
+TOTAL 249.0 s

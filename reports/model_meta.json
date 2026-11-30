@@ -1,0 +1,21 @@
+{
+ "model": "LinearSVC (calibrated)",
+ "params": {
+  "estimator__C": 2
+ },
+ "classes": [
+  "anomaly",
+  "comparison",
+  "kpi",
+  "offtopic",
+  "ranking",
+  "share",
+  "trend",
+  "unsafe"
+ ],
+ "n_train_total": 5799,
+ "trained": "2026-11-24",
+ "cv_macro_f1": 0.8945,
+ "test_macro_f1": 0.9194,
+ "handwritten_macro_f1_final": 0.9287
+}

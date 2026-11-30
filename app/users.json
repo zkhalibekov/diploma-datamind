@@ -1,0 +1,12 @@
+{
+  "admin": {
+    "hash": "pbkdf2$200000$2c30f9a85471045c851910499c4b8c04$090621434baeb364141aa26b12edb387d36e0e011316b2c2fddf5636b084098a",
+    "role": "admin",
+    "name": "Халибеков Жанибек"
+  },
+  "analyst": {
+    "hash": "pbkdf2$200000$f1b5f123474caae32ca3bb7b9846861d$ee3eb00f827fc8585bb7439fd85e906d9fb3e32efff6d47f99caae590e414a76",
+    "role": "analyst",
+    "name": "Талдаушы (демо)"
+  }
+}

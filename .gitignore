@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+data/decisions_log.db
+models/model_notebook.joblib
+.ipynb_checkpoints/
+
+# компания деректері (құпия, GitHub-қа жүктелмейді)
+data/workspaces/
+.venv/
+venv/
