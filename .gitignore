@@ -2,6 +2,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 data/decisions_log.db
+# жүйелік ДҚ: қолданушылар мен компаниялар (құпия сөз хэштері) GitHub-қа жүктелмейді
+data/datamind.db
 models/model_notebook.joblib
 .ipynb_checkpoints/
 

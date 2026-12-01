@@ -54,14 +54,13 @@ def test_csv_ingest(tmp_path, monkeypatch):
     assert prof["date_col"] == "дата" and prof["rows"] == 3
 
 
-def test_register(tmp_path, monkeypatch):
+def test_register():
     from app import auth
-    monkeypatch.setattr(auth, "USERS_FILE", tmp_path / "u.json")
     u, err = auth.register("mycorp", "longpass123", "My Corp")
-    assert u and u["workspace"] == "mycorp"
-    assert auth.register("mycorp", "longpass123", "X")[1] is not None
-    assert auth.register("a", "longpass123", "X")[1] is not None
-    assert auth.authenticate("mycorp", "longpass123")["workspace"] == "mycorp"
+    assert u and err is None and u["role"] == "admin" and u["is_owner"] and u["workspace"].startswith("co")
+    assert auth.register("mycorp", "longpass123", "X")[1] is not None          # логин бос емес
+    assert auth.register("a", "longpass123", "X")[1] is not None               # логин тым қысқа
+    assert auth.authenticate("mycorp", "longpass123")["workspace"] == u["workspace"]
 
 
 def test_dashboard_and_agents(ws):

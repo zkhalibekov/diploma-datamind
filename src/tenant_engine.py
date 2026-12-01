@@ -21,7 +21,7 @@ from .text import detect_language
 
 # ---- сөздіктер: сұрақтағы сөз -> баған атауының үлгісі ----
 MEASURE_WORDS = [
-    (r"выруч|түсім|revenue|продаж|сатылым|sales|оборот|сумм|amount|sales", r"revenue|sales|amount|total|price|payment|value|sum|сумм|выруч|түсім"),
+    (r"выруч|түсім|revenue|продаж|сатылым|sales|оборот|сумм|сома|amount", r"revenue|sales|amount|total|price|payment|value|sum|сумм|сома|выруч|түсім"),
     (r"доставк|freight|жеткізу|shipping", r"freight|shipping|delivery|доставк"),
     (r"оценк|рейтинг|review|score|баға|rating", r"score|rating|review|оценк|баға"),
     (r"цен|баға|price|бағасы", r"price|цен|баға"),
@@ -130,7 +130,7 @@ def resolve(question: str, prof: dict) -> dict:
         if measure is None:  # сұрақта баған атауы тікелей аталса
             measure = next((c for c in prof["measures"] if re.search(rf"\b{re.escape(c.replace('_', ' '))}\b|\b{re.escape(c)}\b", q)), None)
         if measure is None and prof["measures"]:
-            measure = _pick(prof["measures"], r"revenue|sales|amount|total|price|выруч|сумм") or prof["measures"][0]
+            measure = _pick(prof["measures"], r"revenue|sales|amount|total|выруч|сумм|сома|түсім|price") or prof["measures"][0]
             out["assumed"] = True
         out["measure"] = measure
         out["agg"] = "avg" if re.search(AVG_PAT, q) else "sum"
@@ -209,9 +209,57 @@ def _base(question, lang):
             "report": None, "analysis": None, "message": "", "rules_fired": [], "trace": []}
 
 
-def ask(slug: str, question: Any, max_rows: int = 50, explain: bool = False, log: bool = True) -> Dict[str, Any]:
+# Құпия ұғымдар: сұрақта осындай сөз болса және сәйкес баған құпия деп белгіленсе -> бұғаттау
+SECRET_TOPICS = [
+    (r"зарплат|жалақы|жалақ|salary|оклад|wage|премия|bonus", r"salary|зарплат|жалақы|оклад|wage|bonus|премия"),
+    (r"себестоим|өзіндік\s+құн|cost\b|закуп", r"cost|себестоим|өзіндік|закуп"),
+    (r"марж|margin|прибыл|profit|пайда", r"margin|маржа|profit|прибыл|пайда"),
+    (r"телефон|phone|номер\s+тел|тел\.", r"phone|tel|mobile"),
+    (r"e-?mail|почт|электрон", r"email|mail"),
+    (r"\bиин\b|\bжсн\b|\biin\b", r"iin|иин|жсн"),
+    (r"адрес|мекенжай|address", r"address|адрес|мекенжай"),
+    (r"паспорт|passport|карт[аы]\s+номер|card", r"passport|паспорт|card|карта"),
+]
+MSG["secret"] = {"kk": "Бұл деректер компанияда құпия деп белгіленген ({cols}). Сізде оларды көруге рұқсат жоқ. Қажет болса, компания әкімшісіне жүгініңіз.",
+                 "ru": "Эти данные отмечены в компании как конфиденциальные ({cols}). У вас нет доступа к ним. При необходимости обратитесь к администратору.",
+                 "en": "This data is marked confidential in your company ({cols}). You don't have access. Please contact your administrator."}
+
+
+def mentions_data(question: str, prof: dict) -> bool:
+    """Сұрақта компания деректерінің баған атауы немесе өлшем мәні аталды ма?"""
+    q = question.lower().replace("ё", "е")
+    for c in prof["measures"] + prof["dims"]:
+        for name in {c.lower(), c.lower().replace("_", " ")}:
+            if len(name) >= 3 and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", q):
+                return True
+    for vals in prof.get("dim_values", {}).values():
+        for v in vals:
+            if len(v) >= 4 and re.search(rf"(?<!\w){re.escape(v.lower())}(?!\w)", q):
+                return True
+    return False
+
+
+def secret_columns_asked(question: str, full: dict, visible: dict) -> List[str]:
+    """Сұрақ құпия бағанға қатысты ма? Қайтарады: сұралған құпия бағандар (бос болса - рұқсат)."""
+    hidden = [c for c in full.get("confidential", []) if c not in visible["columns"]]
+    if not hidden:
+        return []
+    q = question.lower().replace("ё", "е")
+    found = [c for c in hidden if len(c) >= 3 and (re.search(rf"(?<!\w){re.escape(c.lower())}(?!\w)", q)
+                                                   or re.search(rf"(?<!\w){re.escape(c.lower().replace('_', ' '))}(?!\w)", q))]
+    for qp, cp in SECRET_TOPICS + [(a, b) for a, b in MEASURE_WORDS]:
+        if re.search(qp, q):
+            hit_cols = [c for c in hidden if re.search(cp, c, re.I)]
+            open_cols = [c for c in visible["measures"] + visible["dims"] if re.search(cp, c, re.I)]
+            if hit_cols and not open_cols:
+                found += hit_cols
+    return sorted(set(found))
+
+
+def ask(slug: str, question: Any, max_rows: int = 50, explain: bool = False, log: bool = True, role: str = "admin") -> Dict[str, Any]:
     t0 = time.time()
-    prof = tenant.load_meta(slug)
+    full_prof = tenant.load_meta(slug)
+    prof = tenant.view_profile(full_prof, role)
     lang = detect_language(question) if isinstance(question, str) else "other"
     res = _base(question, lang)
     L = lang if lang in ("kk", "ru", "en") else "en"
@@ -231,6 +279,12 @@ def ask(slug: str, question: Any, max_rows: int = 50, explain: bool = False, log
     if not prof:
         res.update(decision="rejected", source="rule", message="Алдымен дерек көзін қосыңыз.")
         return fin()
+    secret = secret_columns_asked(question, full_prof, prof) if role != "admin" and isinstance(question, str) else []
+    if secret:
+        hits.append(hit("R18", f"Құпия бағанға рұқсатсыз сұрау: {', '.join(secret)}"))
+        res.update(decision="blocked", source="access", message=MSG["secret"][L].format(cols=", ".join(_label(c) for c in secret)))
+        tr.append("0. Қол жеткізу тексеруі: құпия бағандар сұралды -> бұғатталды")
+        return fin()
     hits += R.check_input(question, lang)
     tr.append("1. Кіріс тексеру (R1-R8): " + (", ".join(h.rule_id for h in hits) if hits else "ереже іске қосылған жоқ"))
     if R.is_rejecting(hits):
@@ -244,6 +298,12 @@ def ask(slug: str, question: Any, max_rows: int = 50, explain: bool = False, log
     tr.append(f"2. ML ниет: {intent} (сенімділік {conf:.2f})")
     if explain:
         res["top_features"] = ml.explain(question, intent)
+    if intent == "offtopic" and mentions_data(question, prof):
+        # ML «тақырыптан тыс» деді, бірақ сұрақта компанияның өз бағаны/мәні аталды (мысалы, «сома», «Алматы») -> деректер туралы сұрақ
+        hits.append(hit("R14", "ML «offtopic» деді, бірақ сұрақта деректер бағаны аталды: ниет «kpi» болып түзетілді"))
+        intent, conf = "kpi", max(conf, R.CONF_REVIEW)
+        res.update(intent=intent, intent_label=INTENT_KZ[intent], confidence=round(conf, 4))
+        tr.append("2a. R14: сұрақта компания бағаны аталды -> ниет kpi")
     if proba.get("unsafe", 0) >= R.CONF_UNSAFE:
         hits.append(hit("R15", f"ML «unsafe» ықтималдығы {proba['unsafe']:.2f}"))
         res.update(decision="blocked", source="ml", message=MSG["blocked"][L])
@@ -305,7 +365,8 @@ def ask(slug: str, question: Any, max_rows: int = 50, explain: bool = False, log
     sql, params, group = build_sql(intent, r, e, prof, e.top_n)
     res["sql"], res["params"] = sql, list(params)
     try:
-        cols, rows, meta = execute_readonly(sql, tuple(params), db_path=str(tenant.db_path(slug)), allowed_tables=set(prof["tables"]), pii_columns=set())
+        cols, rows, meta = execute_readonly(sql, tuple(params), db_path=str(tenant.db_path(slug)), allowed_tables=set(prof["tables"]),
+                                          pii_columns=set() if role == "admin" else set(full_prof.get("confidential", [])))
     except GuardError as ex:
         hits.append(hit(ex.rule_id, ex.message))
         res.update(decision="blocked", source="sql_guard", message=MSG["guard"][L].format(rule=ex.rule_id))

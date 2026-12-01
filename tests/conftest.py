@@ -9,6 +9,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 # тесттер өз журналын пайдаланады (нақты журналды былғамайды)
 os.environ["DATAMIND_LOG"] = os.path.join(tempfile.mkdtemp(), "test_log.db")
+# тесттер өз жүйелік ДҚ-сын пайдаланады (нақты қолданушылар мен компанияларды былғамайды)
+os.environ["DATAMIND_SYSDB"] = os.path.join(tempfile.mkdtemp(), "test_sys.db")
 
 
 @pytest.fixture(scope="session", autouse=True)

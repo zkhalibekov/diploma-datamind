@@ -20,12 +20,13 @@ EDA_PAT = r"статистик|корреляц|сипаттама|коррел�
 QUALITY_PAT = r"качеств\w*\s+данн|пропуск|дубликат|бос\s+мән|қайталан|data\s+quality|missing|duplicate|сапа|чист|тазала"
 
 
-def run(ws: str, question: str, max_rows: int = 50) -> Dict[str, Any]:
+def run(ws: str, question: str, max_rows: int = 50, role: str = "admin") -> Dict[str, Any]:
+    """role: сұрақ қойған қолданушының рөлі. Әкімші емес болса, құпия бағандар барлық агенттен жасырылады."""
     ql = question.lower()
     route = ["🧭 Оркестратор"]
     if re.search(QUALITY_PAT, ql):
         from . import tenant
-        prof = tenant.load_meta(ws)
+        prof = tenant.view_profile(tenant.load_meta(ws), role)
         qual = dashboard.quality(ws, prof)
         res = tenant_engine._base(question, "kk")
         res.update(decision="answered", source="agent", intent_label="Деректер сапасы", latency_ms=0, report={"headline": f"Деректер сапасы: {qual['score']}/100. Қайталанған жол: {qual['dups']}. "
@@ -35,19 +36,19 @@ def run(ws: str, question: str, max_rows: int = 50) -> Dict[str, Any]:
         return res
     if re.search(EDA_PAT, ql):
         res = tenant_engine._base(question, "ru")
-        e = dashboard.eda(ws)
+        e = dashboard.eda(ws, role)
         res.update(decision="answered", source="agent", intent_label="Зерттеу (EDA)", latency_ms=0,
                    report={"headline": "Сандық бағандардың сипаттамалық статистикасы және корреляциясы.", "details": [], "notes": []})
         res["agents"] = route + ["🔎 Зерттеу агенті", "📈 Визуализация агенті", "📝 Есеп агенті"]
         res["extra"] = {"eda": e}
         return res
-    res = tenant_engine.ask(ws, question, max_rows=max_rows, explain=True)
+    res = tenant_engine.ask(ws, question, max_rows=max_rows, explain=True, role=role)
     chain = route + ["🗄️ SQL агенті"]
     if res["decision"] == "answered":
         if res.get("intent") == "anomaly":
             chain.append("🚨 Аномалия агенті")
         chain += ["📈 Визуализация агенті", "📝 Есеп агенті"]
     elif res["decision"] in ("blocked", "rejected"):
-        chain = route + ["🛡️ Қауіпсіздік ережелері"]
+        chain = route + ["🛡️ Қауіпсіздік агенті"]
     res["agents"] = chain
     return res

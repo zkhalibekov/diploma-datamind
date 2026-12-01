@@ -16,11 +16,12 @@ def _q(ws: str, prof: dict, sql: str, params=()):
 
 
 def main_measure(prof: dict):
-    return _pick(prof["measures"], r"revenue|sales|amount|total|price|выруч|сумм") or (prof["measures"][0] if prof["measures"] else None)
+    return _pick(prof["measures"], r"revenue|sales|amount|total|выруч|сумм|сома|түсім|price") or (prof["measures"][0] if prof["measures"] else None)
 
 
-def overview(ws: str) -> Dict[str, Any]:
-    prof = tenant.load_meta(ws)
+def overview(ws: str, role: str = "admin") -> Dict[str, Any]:
+    """Басты бет. Рөлге қарай: әкімші емес болса құпия бағандар (мысалы, маржа) дашбордқа шықпайды."""
+    prof = tenant.view_profile(tenant.load_meta(ws), role)
     t, dc, m = prof["table"], prof.get("date_col"), main_measure(prof)
     out: Dict[str, Any] = {"measure": m, "kpis": {}, "monthly": None, "top": None, "share": None, "quality": None, "yoy": None}
     agg = f'SUM("{m}")' if m else "COUNT(*)"
@@ -64,7 +65,8 @@ def quality(ws: str, prof: dict) -> dict:
     """Деректер сапасы (тазалау агентінің бастапқы нұсқасы): бос мәндер, қайталанған жолдар."""
     con = sqlite3.connect(f"file:{tenant.db_path(ws)}?mode=ro", uri=True)
     try:
-        df = pd.read_sql_query(f'SELECT * FROM "{prof["table"]}" LIMIT 50000', con)
+        cols = ", ".join(f'"{c}"' for c in prof["columns"])
+        df = pd.read_sql_query(f'SELECT {cols} FROM "{prof["table"]}" LIMIT 50000', con)
     finally:
         con.close()
     nulls = (df.isna().mean() * 100).round(1)
@@ -73,9 +75,11 @@ def quality(ws: str, prof: dict) -> dict:
             "score": float(max(0, round(100 - float(df.isna().mean().mean() * 100) - 100 * float(df.duplicated().mean()), 1)))}
 
 
-def eda(ws: str) -> dict:
-    """Зерттеу агенті: сандық бағандардың сипаттамалық статистикасы және корреляциясы."""
-    prof = tenant.load_meta(ws)
+def eda(ws: str, role: str = "admin") -> dict:
+    """Зерттеу агенті: сандық бағандардың сипаттамалық статистикасы және корреляциясы (тек рұқсат етілген бағандар)."""
+    prof = tenant.view_profile(tenant.load_meta(ws), role)
+    if not prof["measures"]:
+        return {"describe": pd.DataFrame(), "corr": None}
     con = sqlite3.connect(f"file:{tenant.db_path(ws)}?mode=ro", uri=True)
     try:
         cols = ", ".join(f'"{c}"' for c in prof["measures"])
