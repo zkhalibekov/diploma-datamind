@@ -13,13 +13,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 PORT = 8501
+API_PORT = 8000
 
 for pkg, pip_name in [("streamlit", "streamlit"), ("openpyxl", "openpyxl"), ("sklearn", "scikit-learn"), ("pandas", "pandas"), ("altair", "altair"),
-                     ("sqlalchemy", "sqlalchemy"), ("psycopg2", "psycopg2-binary"), ("pymysql", "pymysql")]:
+                     ("fastapi", "fastapi"), ("uvicorn", "uvicorn"), ("sqlalchemy", "sqlalchemy"), ("psycopg2", "psycopg2-binary"), ("pymysql", "pymysql")]:
     if importlib.util.find_spec(pkg) is None:
         print(f"[DataMind] {pip_name} орнатылып жатыр...")
         subprocess.check_call([sys.executable, "-m", "pip", "install", pip_name])
 
 threading.Thread(target=lambda: (time.sleep(4), webbrowser.open(f"http://localhost:{PORT}")), daemon=True).start()
-print(f"[DataMind] Іске қосылды: http://localhost:{PORT}  (тоқтату: Ctrl+C)")
-subprocess.run([sys.executable, "-m", "streamlit", "run", "app/ui.py", "--server.port", str(PORT), "--server.headless", "true"], cwd=ROOT)
+# REST API (FastAPI) фонда: http://localhost:8000/docs  (сыртқы жүйелер токенмен сұрақ қоя алады)
+api = subprocess.Popen([sys.executable, "-m", "uvicorn", "api.main:app", "--port", str(API_PORT), "--log-level", "warning"], cwd=ROOT)
+print(f"[DataMind] Іске қосылды: http://localhost:{PORT}   API: http://localhost:{API_PORT}/docs   (тоқтату: Ctrl+C)")
+try:
+    subprocess.run([sys.executable, "-m", "streamlit", "run", "app/ui.py", "--server.port", str(PORT), "--server.headless", "true"], cwd=ROOT)
+finally:
+    api.terminate()

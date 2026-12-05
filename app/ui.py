@@ -15,7 +15,7 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app import admin, auth  # noqa: E402
+from app import admin, auth, intel  # noqa: E402
 from app.charts import area_chart, bar_chart, corr_chart, donut  # noqa: E402
 from app.style import AV64, AVATAR, CSS  # noqa: E402
 from src import agents, dashboard, sysdb, tenant  # noqa: E402
@@ -72,7 +72,7 @@ def auth_screen():
                 comp = st.text_input("Компания атауы", placeholder="мысалы: Алатау Сауда ЖШС")
                 fn = st.text_input("Аты-жөніңіз", placeholder="мысалы: Сәрсенов Ерлан")
                 c1, c2 = st.columns(2)
-                lg2 = c1.text_input("Логин (латынша)", placeholder="erlan.s")
+                lg2 = c1.text_input("Логин (латынша)", placeholder="erlan.s", help="Бос орын мен бас әріп болса, жүйе өзі түзетеді: «Erlan Sarsenov» -> erlan.sarsenov")
                 em = c2.text_input("Email (міндетті емес)")
                 pw2 = st.text_input("Құпия сөз", type="password", help="Кемінде 8 символ, ішінде әріп те, сан да болсын")
                 pw3 = st.text_input("Құпия сөзді қайталаңыз", type="password")
@@ -88,7 +88,8 @@ def auth_screen():
                             st.error(err)
                         else:
                             st.session_state.user = u
-                            st.session_state.flash = f"🎉 «{u['company']}» компаниясы тіркелді. Енді деректеріңізді қосыңыз."
+                            st.session_state.flash = (f"🎉 «{u['company']}» компаниясы тіркелді. Сіздің логиніңіз: **{u['login']}** "
+                                                      f"(келесі жолы осы логинмен кіресіз). Енді деректеріңізді қосыңыз.")
                             st.rerun()
     st.stop()
 
@@ -137,6 +138,8 @@ if USER["must_change_pw"]:
 
 HAS_DATA = tenant.has_data(WS)
 PAGES = (["📊 Басты бет", "🗂 Деректер"] if HAS_DATA else [])
+if HAS_DATA and ROLE in ("admin", "analyst"):
+    PAGES += ["🧠 Интеллект жүйесі"]
 if ROLE == "admin":
     PAGES += ["🔌 Дерек көзі", "🔒 Құпиялылық", "👥 Қызметкерлер", "📜 Журнал"] if HAS_DATA else ["🔌 Дерек көзі", "👥 Қызметкерлер", "📜 Журнал"]
 PAGES += ["👤 Профиль"]
@@ -180,6 +183,9 @@ if page == "🔌 Дерек көзі":
     st.stop()
 if page == "🔒 Құпиялылық":
     admin.page_privacy(USER, WS)
+    st.stop()
+if page == "🧠 Интеллект жүйесі":
+    intel.page_intel(USER, WS, ROLE)
     st.stop()
 
 # ================================================================== 3) Деректер бар: дашборд, деректер, агент

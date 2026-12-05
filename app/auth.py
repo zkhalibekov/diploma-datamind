@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Optional, Tuple
 
 from src import sysdb
+from src.tenant import translit
 
 ITERATIONS = 200_000
 MAX_FAILED = 5
@@ -61,6 +62,14 @@ def temp_password() -> str:
             return pw
 
 
+def normalize_login(raw: str) -> str:
+    """Логинді қалыпқа келтіру: «Erlan Sarsenov» -> «erlan.sarsenov», «Ерлан» -> «erlan» (кирилл -> латын, бос орын -> нүкте)."""
+    s = translit((raw or "").strip())
+    s = re.sub(r"\s+", ".", s)
+    s = re.sub(r"[^a-z0-9_.-]", "", s)
+    return re.sub(r"\.{2,}", ".", s).strip(".-_")[:32]
+
+
 def login_problem(login: str) -> Optional[str]:
     if not LOGIN_RE.match(login or ""):
         return "Логин: 3-32 символ, тек кіші латын әріптері, сан және _ . -"
@@ -91,7 +100,7 @@ def register_company(company: str, full_name: str, login: str, password: str, em
     """Жаңа компания + оның бірінші әкімшісін (иесін) тіркеу. Қайтарады: (қолданушы, қате)."""
     ensure_ready()
     company, full_name, email = (company or "").strip(), (full_name or "").strip(), (email or "").strip()
-    login = (login or "").strip().lower()
+    login = normalize_login(login)
     if len(company) < 2:
         return None, "Компания атауын жазыңыз"
     if len(full_name) < 3:
@@ -118,7 +127,7 @@ def register(login: str, password: str, company: str):
 def login_attempt(login: str, password: str) -> Tuple[Optional[dict], Optional[str]]:
     """Кіру. Қайтарады: (қолданушы, қате). Қате болса себебін айтады, бірақ логиннің бар-жоғын ашпайды."""
     ensure_ready()
-    login = (login or "").strip().lower()
+    login = normalize_login(login)
     row = sysdb.one("SELECT * FROM users WHERE login=?", (login,))
     generic = "Логин немесе құпия сөз қате"
     if not row:
@@ -186,7 +195,7 @@ def list_users(actor: dict) -> list:
 def add_user(actor: dict, login: str, full_name: str, role: str, email: str = "") -> Tuple[Optional[str], Optional[str]]:
     """Қызметкер қосу. Қайтарады: (уақытша_құпия_сөз, қате)."""
     _require_admin(actor)
-    login, full_name, email = (login or "").strip().lower(), (full_name or "").strip(), (email or "").strip()
+    login, full_name, email = normalize_login(login), (full_name or "").strip(), (email or "").strip()
     if role not in sysdb.ROLES:
         return None, "Рөл қате"
     if len(full_name) < 3:

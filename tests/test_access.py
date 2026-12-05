@@ -20,7 +20,10 @@ def test_password_rules():
 
 def test_register_validation():
     assert auth.register_company("A", "Ерлан С", "goodlogin", "Strong123pass")[1]            # компания атауы қысқа
-    assert auth.register_company("Компания", "Ерлан С", "Bad Login", "Strong123pass")[1]      # логин қате
+    u, err = auth.register_company("Компания", "Ерлан С", "Bad Login", "Strong123pass")       # логин өзі түзетіледі
+    assert err is None and u["login"] == "bad.login"
+    assert auth.login_attempt("Bad Login", "Strong123pass")[0]                                  # кіргенде де түзетіледі
+    assert auth.register_company("Компания", "Ерлан С", "!!", "Strong123pass")[1]               # түзетуге келмейтін логин
     assert auth.register_company("Компания", "Ерлан С", "goodlogin2", "weak")[1]             # құпия сөз әлсіз
     assert auth.register_company("Компания", "Ерлан С", "goodlogin3", "Strong123pass", "not-an-email")[1]
 
@@ -128,3 +131,26 @@ def test_postgres_import(tmp_path, monkeypatch):
     big = max(tabs, key=lambda t: t["rows"] or 0)["table"]
     prof = tenant.ingest_sql("pg1", "postgresql", host, int(port), db, user, pw, [big], big, 1000)
     assert prof["rows"] <= 1000 and prof["source"].startswith("PostgreSQL")
+
+
+def test_api_v2_token_and_roles(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from api.main import app
+    monkeypatch.setattr(tenant, "WS_ROOT", tmp_path)
+    boss, _ = auth.register_company("API Co", "Әкім Әкімов", "apiboss", "Strong123pass")
+    csv = ("date,city,amount,margin\n" + "\n".join(f"2025-{m:02d}-{d:02d},{c},{100+m*d},{m*3+d}" for m in range(1, 13) for d in (5, 15, 25) for c in ("A", "B"))).encode()
+    tenant.ingest_upload(boss["workspace"], "s.csv", csv)
+    tenant.set_confidential(boss["workspace"], ["margin"])
+    pw, _ = auth.add_user(boss, "apiemp", "Қызметкер Бір", "employee")
+    emp = auth.login_attempt("apiemp", pw)[0]
+    auth.change_password(emp, pw, "Employee2026")
+    c = TestClient(app)
+    assert c.post("/v2/ask", json={"question": "Выручка по городам"}).status_code == 401
+    assert c.post("/v2/login", json={"login": "apiemp", "password": "wrong1234"}).status_code == 401
+    tok = c.post("/v2/login", json={"login": "apiemp", "password": "Employee2026"}).json()["token"]
+    h = {"Authorization": f"Bearer {tok}"}
+    assert c.get("/v2/me", headers=h).json()["role"] == "employee"
+    assert "margin" not in c.get("/v2/profile", headers=h).json()["measures"]
+    assert c.post("/v2/ask", json={"question": "Выручка по городам"}, headers=h).json()["decision"] == "answered"
+    r = c.post("/v2/ask", json={"question": "Margin by city"}, headers=h).json()
+    assert r["decision"] == "blocked" and "R18" in r["rules_fired"]

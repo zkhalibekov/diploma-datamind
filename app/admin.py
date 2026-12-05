@@ -223,7 +223,7 @@ def page_users(user: dict):
                 if err:
                     st.error(err)
                 else:
-                    st.session_state.new_pw = (lg.strip().lower(), pw)
+                    st.session_state.new_pw = (auth.normalize_login(lg), pw)
                     st.rerun()
     users = auth.list_users(user)
     st.markdown(f"**Компания қолданушылары: {len(users)}**")
