@@ -1,0 +1,7 @@
+Figma прототипі (DataMind, 6-жұмыс, Халибеков Жанибек)
+
+Прототип (басылатын, 01-login экранынан басталады):
+https://www.figma.com/proto/oOQlbZYQ1YS49m1RxF9V2j/DataMind?node-id=4-3&starting-point-node-id=4%3A3&scaling=scale-down
+
+Дизайн файлы (2 бет: Prototype — 9 экран және 9 байланыс; Design System — 10 түс стилі, 5 қаріп стилі, 6 компонент):
+https://www.figma.com/design/oOQlbZYQ1YS49m1RxF9V2j/DataMind

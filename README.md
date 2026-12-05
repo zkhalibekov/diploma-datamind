@@ -130,7 +130,7 @@ VS Code-та `diploma-datamind` папкасын ашыңыз (Trust басың�
 Браузер өзі ашылады: http://localhost:8501. Тоқтату: ■.
 
 
-## Жобалау құжаттары (APPP 5-жұмыс)
+## Жобалау құжаттары (APPP 1–6-жұмыстар)
 ### 1–4. Use Case, Class, Activity, Sequence
 ![Use Case](diagrams/01-usecase.png)
 ![Class](diagrams/02-class.png)
@@ -141,8 +141,31 @@ VS Code-та `diploma-datamind` папкасын ашыңыз (Trust басың�
 ![ER](diagrams/05-er.png)
 
 Деректер қоры: [db/schema.sql](db/schema.sql) (12 кесте, 3NF, әр кестеде тест жазба), [db/queries.sql](db/queries.sql) (7 сұрау, JOIN және GROUP BY бар).
-Ескерту: `schema.sql` — жүйелік дерекқордың жобасы. Қазіргі код қолданушыларды `app/users.json` ішінде, шешімдерді `data/decisions_log.db` ішінде сақтайды; `schema.sql`-ға көшу келесі қадам.
+Ескерту: `schema.sql` — жүйелік дерекқордың толық жобасы. Қазіргі кодта оның негізгі бөлігі іске асырылған: `data/datamind.db` (`src/sysdb.py`) ішінде `companies`, `users`, `data_sources`, `audit_log` кестелері.
 
 ### 6. Архитектура (C4)
 ![Context](diagrams/05-c4-context.png)
 ![Container](diagrams/05-c4-container.png)
+
+### 7. Интерфейс (6-жұмыс)
+**Figma прототипі:** [https://www.figma.com/proto/oOQlbZYQ1YS49m1RxF9V2j/DataMind?node-id=4-3&starting-point-node-id=4%3A3&scaling=scale-down](https://www.figma.com/proto/oOQlbZYQ1YS49m1RxF9V2j/DataMind?node-id=4-3&starting-point-node-id=4%3A3&scaling=scale-down)  
+**Figma дизайн файлы:** [https://www.figma.com/design/oOQlbZYQ1YS49m1RxF9V2j/DataMind](https://www.figma.com/design/oOQlbZYQ1YS49m1RxF9V2j/DataMind) (беттер: *Prototype* — 9 экран, 9 байланыс; *Design System* — түс стильдері, қаріп стильдері, компоненттер). Сілтеме [prototype.txt](prototype.txt) файлында да бар. Сценарий — 3-жұмыстағы «Деректер қорын талдау сұранысын беру» прецеденті:
+кіру → басты бет → агентті ашу → сұрақ енгізу → нақтылау → жауап → SQL және түсіндірме → есеп (+ бұғаттау экраны).
+
+| Экран | Сипаттама |
+|---|---|
+| ![](diagrams/ui/00-design-system.png) | **00-design-system** — түстер палитрасы, қаріптер, компоненттер |
+| ![](diagrams/ui/01-login.png) | **01-login** — кіру / компанияны тіркеу |
+| ![](diagrams/ui/02-dashboard.png) | **02-dashboard** — KPI, графиктер, агенттер командасы |
+| ![](diagrams/ui/03-agent-chat.png) | **03-agent-chat** — агент терезесі, үлгі сұрақтар |
+| ![](diagrams/ui/04-question-input.png) | **04-question-input** — сұрақ енгізу |
+| ![](diagrams/ui/05-clarify.png) | **05-clarify** — сұрақ түсініксіз → нақтылау |
+| ![](diagrams/ui/06-answer.png) | **06-answer** — жауап, агенттер тізбегі |
+| ![](diagrams/ui/07-sql-explain.png) | **07-sql-explain** — жасалған SQL және түсіндірме |
+| ![](diagrams/ui/08-report.png) | **08-report** — есеп: тізім, график, кесте, кері байланыс |
+| ![](diagrams/ui/09-blocked.png) | **09-blocked** — қауіпті сұрақ бұғатталды |
+
+### 8. Сапа (6-жұмыс)
+* Тест-кейстер: [docs/tests.md](docs/tests.md) — 15 кейс, 8 негатив
+* Жобалау үлгісі (Strategy), SOLID, STRIDE, өнімділік: [docs/quality.md](docs/quality.md)
+* Үлгінің коды: [code/data_source_strategy.py](code/data_source_strategy.py), Class диаграммасы жаңартылды: [diagrams/02-class.png](diagrams/02-class.png)

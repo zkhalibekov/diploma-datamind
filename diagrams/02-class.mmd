@@ -1,19 +1,44 @@
 classDiagram
-  class Rule { +id +group +action +message }
+  direction LR
+  class User { +login +role +full_name +company_id }
+  class Auth { +login_attempt() +register_company() +add_user() +change_password() }
+  class Decision { +decision +intent +confidence +language +message +rows +sql }
+  class Rule { +id +group +action +title }
   class RuleHit { +rule_id +message }
+  class IntentModel { +predict(text) +explain(text) }
   class Entities { +period +dimension +metric +top_n }
   class SqlPlan { +sql +params +note }
   class GuardError
-  class Decision { +decision +intent +confidence +language +message +rows +sql }
-  class IntentModel { +predict(text) +explain(text) }
-  class User { +login +role +name +hash }
-  class Auth { +authenticate() +hash_password() +verify_password() }
-  class Logger { +log_decision() +log_feedback() +stats() }
+  class Logger { +audit() +log_feedback() }
+  Auth --> User : loads
   Decision --> RuleHit : fired
+  RuleHit --> Rule
   Decision --> IntentModel : uses
   Decision --> Entities : extract
   Entities --> SqlPlan : build_sql
   SqlPlan --> GuardError : validate_sql
   Decision --> Logger : writes
-  Auth --> User : loads
-  RuleHit --> Rule
+
+  %% 6-жұмыс: Strategy жобалау үлгісі (дерек көздері)
+  class DataImporter {
+    <<Context>>
+    -strategy: DataSourceStrategy
+    +set_strategy(s)
+    +import_to(workspace_db)
+  }
+  class DataSourceStrategy {
+    <<interface>>
+    +describe() str
+    +list_tables() List
+    +load(tables, row_limit) Tables
+  }
+  class ExcelSource { +filename +load() }
+  class SqlServerSource { +kind: postgresql|mysql +host +database +load() }
+  class SqliteFileSource { +path +load() }
+  class DemoSource { +load() }
+  DataImporter o--> DataSourceStrategy : strategy
+  DataSourceStrategy <|.. ExcelSource
+  DataSourceStrategy <|.. SqlServerSource
+  DataSourceStrategy <|.. SqliteFileSource
+  DataSourceStrategy <|.. DemoSource
+  Auth ..> DataImporter : әкімші дерек көзін таңдайды
